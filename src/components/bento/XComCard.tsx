@@ -1,79 +1,169 @@
 // src/components/bento/XComCard.tsx
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import {
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useAppStore } from "../../store/useAppStore";
 
 export const XComCard = () => {
   const xcomX = useAppStore((s) => s.xcomX);
   const xcomY = useAppStore((s) => s.xcomY);
-  const status = useAppStore((s) => s.status); // Lấy trạng thái hiện tại từ thuật toán
+  const status = useAppStore((s) => s.status);
+  const updateData = useAppStore((s) => s.updateData); // Lấy hàm update để đẩy chiều dài chân lên store
 
-  // --------------------------------------------------------
-  // 🔥 ĐỒNG BỘ TOÁN HỌC VỚI MOCKDATA (Gait Waveform)
-  // --------------------------------------------------------
-  const dx = xcomX - 50; // Trích xuất lại giá trị tương đương imu_ax * 10
-  const dy = xcomY - 50;
+  // ---------------- UI CONFIG LENGTH ----------------
+  const [footLength, setFootLength] = useState<number | null>(null);
+  const [legLength, setLegLength] = useState<number | null>(null);
 
-  // 1. Chuyển đổi tọa độ ra Pixel (Hệ số x10)
-  // Ví dụ: Kịch bản "FALLING" imu_ax = 1.5 -> dx = 15 -> translateX = 150px
-  const translateX = dx * 10;
-  const translateY = dy * 10;
-  const distancePx = Math.sqrt(
-    translateX * translateX + translateY * translateY,
-  );
+  const [inputFoot, setInputFoot] = useState("");
+  const [inputLeg, setInputLeg] = useState("");
+  const [showModal, setShowModal] = useState(true);
 
-  // 2. Tính độ lệch XCoM (cm)
-  // Vòng BoS trên UI có bán kính 120px, giả định bằng 15cm thực tế
+  // ---------------- CORE LOGIC ----------------
+  const dx = xcomX;
+  const dy = xcomY;
+
+  // BoS theo input người dùng (fallback 15cm)
+  const BOS_RADIUS_CM = footLength ? footLength * 0.8 : 15;
   const bosRadiusPx = 120;
-  const xcomOffset = Math.max(0, distancePx - bosRadiusPx) * (15 / bosRadiusPx);
 
-  // 3. Tính Vận tốc COM (m/s)
-  // Vận tốc tỷ lệ thuận với gia tốc dời tâm. Hệ số 0.05 để map ra khoảng 0.5 - 1.2 m/s
-  const comVelocity = Math.sqrt(dx * dx + dy * dy) * 0.05;
+  const distance = Math.sqrt(dx * dx + dy * dy);
+  const normalized = distance / BOS_RADIUS_CM;
 
-  // 4. Xác định Trạng thái BoS (Đứng, Bước, Mất tiếp xúc)
+  const translateX = (dx / BOS_RADIUS_CM) * bosRadiusPx;
+  const translateY = (dy / BOS_RADIUS_CM) * bosRadiusPx;
+
+  const xcomOffset = Math.max(0, distance - BOS_RADIUS_CM);
+  const comVelocity = distance * 0.02;
+
   let bosStatus = "Đứng 2 chân";
-  if (status === "DANGER" || distancePx > bosRadiusPx) {
-    bosStatus = "Mất tiếp xúc";
-  } else if (status === "WARNING" || comVelocity > 0.2) {
-    bosStatus = "Đang bước";
-  }
+  if (status === "DANGER" || normalized > 1) bosStatus = "Mất tiếp xúc";
+  else if (status === "WARNING" || comVelocity > 0.2) bosStatus = "Đang bước";
 
-  // Ánh xạ trạng thái UI
   const config = {
     SAFE: { color: "#34C759", text: "Ổn định" },
     WARNING: { color: "#FF9500", text: "Nguy cơ" },
     DANGER: { color: "#FF3B30", text: "Sắp ngã" },
   };
+
   const currentStatus = config[status as keyof typeof config] || config.SAFE;
+
+  // ---------------- SAVE CONFIG ----------------
+  const saveConfig = () => {
+    const f = Number(inputFoot);
+    const l = Number(inputLeg);
+
+    if (!isNaN(f) && f > 0) setFootLength(f);
+    if (!isNaN(l) && l > 0) {
+      setLegLength(l);
+      if (updateData) updateData({ legLength: l }); // Đẩy chiều dài chân lên store cho thuật toán XCoM
+    }
+
+    setShowModal(false);
+  };
 
   return (
     <View style={styles.card}>
-      {/* 1. Tiêu đề và Trạng thái (Balance State) */}
+      {/* POPUP nhập thông số cơ thể */}
+      <Modal visible={showModal} transparent animationType="fade">
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.4)",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <View
+            style={{ backgroundColor: "#fff", padding: 20, borderRadius: 16 }}
+          >
+            <Text style={{ fontSize: 16, fontWeight: "700", marginBottom: 15 }}>
+              Thiết lập thông số cơ thể
+            </Text>
+
+            <TextInput
+              value={inputFoot}
+              onChangeText={setInputFoot}
+              keyboardType="numeric"
+              placeholder="Chiều dài bàn chân (VD: 25 cm)"
+              style={{
+                borderWidth: 1,
+                borderColor: "#ddd",
+                padding: 10,
+                borderRadius: 10,
+                marginBottom: 10,
+              }}
+            />
+
+            <TextInput
+              value={inputLeg}
+              onChangeText={setInputLeg}
+              keyboardType="numeric"
+              placeholder="Chiều dài chân (lên thắt lưng, VD: 90 cm)"
+              style={{
+                borderWidth: 1,
+                borderColor: "#ddd",
+                padding: 10,
+                borderRadius: 10,
+                marginBottom: 15,
+              }}
+            />
+
+            <Pressable
+              onPress={saveConfig}
+              style={{
+                backgroundColor: "#007AFF",
+                padding: 12,
+                borderRadius: 10,
+              }}
+            >
+              <Text
+                style={{
+                  color: "#fff",
+                  textAlign: "center",
+                  fontWeight: "700",
+                }}
+              >
+                Lưu & Bắt đầu
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setShowModal(false)}
+              style={{ marginTop: 15 }}
+            >
+              <Text style={{ textAlign: "center", color: "#999" }}>Bỏ qua</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* HEADER + nút chi tiết */}
       <View style={styles.header}>
         <Text style={styles.title}>Trọng tâm cơ thể (XCoM)</Text>
-        <View
-          style={[styles.statusBadge, { backgroundColor: currentStatus.color }]}
-        >
-          <Text style={styles.statusText}>{currentStatus.text}</Text>
-        </View>
+
+        <Pressable onPress={() => setShowModal(true)}>
+          <Text style={{ color: "#007AFF", fontWeight: "700" }}>Chi tiết</Text>
+        </Pressable>
       </View>
 
-      {/* 2. Radar XCoM (Chiếm diện tích chính) */}
+      {/* RADAR */}
       <View style={styles.radarSection}>
         <View style={styles.radarContainer}>
-          {/* Lưới Radar */}
           <View style={styles.gridOuter} />
           <View style={styles.gridInner} />
           <View style={styles.axisHorizontal} />
           <View style={styles.axisVertical} />
 
-          {/* Mặt chân đế (BoS) - Bán kính 120px */}
           <View style={styles.bosCircle}>
             <Text style={styles.bosLabel}>BoS</Text>
           </View>
 
-          {/* Chấm đỏ XCoM */}
           <View
             style={[
               styles.xcomDot,
@@ -85,7 +175,7 @@ export const XComCard = () => {
         </View>
       </View>
 
-      {/* 3. Bảng thông số CỐT LÕI */}
+      {/* STATS (giữ nguyên UI gốc) */}
       <View style={styles.statsContainer}>
         <View style={styles.statBox}>
           <Text style={styles.statLabel}>Độ lệch XCoM</Text>
@@ -93,19 +183,18 @@ export const XComCard = () => {
             {xcomOffset.toFixed(1)} <Text style={styles.statUnit}>cm</Text>
           </Text>
         </View>
+
         <View style={styles.statDivider} />
+
         <View style={styles.statBox}>
-          <Text style={styles.statLabel}>Trạng thái BoS</Text>
-          <Text
-            style={[
-              styles.statValue,
-              { fontSize: 13, marginTop: 4, textAlign: "center" },
-            ]}
-          >
-            {bosStatus}
+          <Text style={styles.statLabel}>Góc nghiêng</Text>
+          <Text style={styles.statValue}>
+            {(Math.abs(dy) * 0.2).toFixed(1)}°
           </Text>
         </View>
+
         <View style={styles.statDivider} />
+
         <View style={styles.statBox}>
           <Text style={styles.statLabel}>Vận tốc COM</Text>
           <Text style={styles.statValue}>
@@ -213,6 +302,10 @@ const styles = StyleSheet.create({
   },
   xcomDot: {
     position: "absolute",
+    top: "50%",
+    left: "50%",
+    marginTop: -7, // Kéo lùi lại một nửa chiều cao (14/2)
+    marginLeft: -7, // Kéo lùi lại một nửa chiều rộng (14/2)
     width: 16,
     height: 16,
     borderRadius: 8,
