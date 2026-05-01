@@ -56,28 +56,28 @@ app/
 
 src/
 ┣ config/
-┃ ┣ env.ts # Biến môi trường: chứa cờ IS_MOCK_MODE = true/false.
-┃ ┗ constants.ts # Cấu hình MQTT Broker (IP, Port), Ngưỡng sEMG, ...
+┣ env.ts # Biến môi trường: chứa cờ IS_MOCK_MODE = true/false.
+┗ constants.ts # Cấu hình MQTT Broker (IP, Port), Ngưỡng sEMG, ...
 
 ┣ types/
-┃ ┗ index.ts # Định nghĩa Type/Interface (IMU, sEMG, XCoMPayload).
+┗ index.ts # Định nghĩa Type/Interface (IMU, sEMG, XCoMPayload).
 
 ┣ domain/ # 🔥 "BỘ NÃO" CORE: Hàm thuần túy, 0% React, 100% Toán học
-┃ ┣ xcom.ts # Hàm: calculateXCoM(x, vx, w0) -> trả về vị trí xi.
-┃ ┣ fall.ts # Hàm: detectFallRisk(xcom, bos, emgRMS) -> trả về enum Trạng thái.
-┃ ┗ signal-sync.ts # Hàm: applyZOH() xử lý bù tần số giữa sEMG (50Hz) và IMU (100Hz).
+┣ xcom.ts # Hàm: calculateXCoM(x, vx, w0) -> trả về vị trí xi.
+┣ fall.ts # Hàm: detectFallRisk(xcom, bos, emgRMS) -> trả về enum Trạng thái.
+┗ signal-sync.ts # Hàm: applyZOH() xử lý bù tần số giữa sEMG (50Hz) và IMU (100Hz).
 
 ┣ api/ # GIAO TIẾP DỮ LIỆU: Nơi đón data vào App
-┃ ┣ mqtt.ts # Code thật: Kết nối MQTT Broker nhận Payload từ ESP32.
-┃ ┣ mock-generator.ts # Code giả lập: Sinh data ảo (sin/cos) giống hệt lúc đi bộ/ngã.
-┃ ┗ sensor-client.ts # ⚡ BỘ CHUYỂN MẠCH: Tự động gọi 'mqtt' hay 'mock' dựa vào env.ts.
+┣ mqtt.ts # Code thật: Kết nối MQTT Broker nhận Payload từ ESP32.
+┣ mock-generator.ts # Code giả lập: Sinh data ảo (sin/cos) giống hệt lúc đi bộ/ngã.
+┗ sensor-client.ts # ⚡ BỘ CHUYỂN MẠCH: Tự động gọi 'mqtt' hay 'mock' dựa vào env.ts.
 
 ┣ store/
-┃ ┗ useAppStore.ts # Zustand: Lưu realtime data (Raw Sensor, XCoM Result, Fall Status).
+┗ useAppStore.ts # Zustand: Lưu realtime data (Raw Sensor, XCoM Result, Fall Status).
 
 ┣ hooks/ # CẦU NỐI (ORCHESTRATOR): Nối API -> Domain -> Store -> UI
-┃ ┣ useSensorStream.ts # Lắng nghe 'sensor-client', đưa data qua 'domain' tính, lưu vào 'store'.
-┃ ┗ useFallAlert.ts # Theo dõi 'store', nếu Status = NGUY HIỂM -> Rung/Phát âm thanh.
+┣ useSensorStream.ts # Lắng nghe 'sensor-client', đưa data qua 'domain' tính, lưu vào 'store'.
+┗ useFallAlert.ts # Theo dõi 'store', nếu Status = NGUY HIỂM -> Rung/Phát âm thanh.
 
 ┗ components/
 ┗ bento/ # GIAO DIỆN (UI): Chỉ lấy data từ Store và vẽ ra, không tính toán

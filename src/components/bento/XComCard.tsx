@@ -42,8 +42,11 @@ export const XComCard = () => {
   const comVelocity = distance * 0.02;
 
   let bosStatus = "Đứng 2 chân";
-  if (status === "DANGER" || normalized > 1) bosStatus = "Mất tiếp xúc";
-  else if (status === "WARNING" || comVelocity > 0.2) bosStatus = "Đang bước";
+  if (status === "DANGER") {
+    bosStatus = "Mất tiếp xúc"; // Thực sự ngã
+  } else if (status === "WARNING") {
+    bosStatus = "Đang bước / Chới với"; // Lệch nhưng cơ vẫn cứu được
+  }
 
   const config = {
     SAFE: { color: "#34C759", text: "Ổn định" },
@@ -292,7 +295,7 @@ const styles = StyleSheet.create({
   bosLabel: {
     position: "absolute",
     top: -25,
-    left: "50%",
+    left: "42%",
     transform: [{ translateX: -20 }],
     color: "#34C759",
     fontWeight: "900",

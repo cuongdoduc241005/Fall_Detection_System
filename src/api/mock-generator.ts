@@ -33,15 +33,19 @@ export const generateMockData = () => {
         emg_rms: 20 + Math.abs(gaitWave(t, 20)),
       };
 
-    // 🟡 Mất cân bằng
+    // 🟡 Mất cân bằng (Lảo đảo nhưng ráng trụ lại)
+    // Chấm đỏ sẽ lượn chủ yếu bên trong BoS (10-13cm), thỉnh thoảng chạm mép hoặc vượt ranh giới nhẹ
     case "UNSTABLE":
       return {
-        imu_ax: gaitWave(t, 0.6),
-        imu_ay: gaitWave(t + Math.PI / 3, 0.6),
-        emg_rms: 40 + Math.abs(gaitWave(t, 30)),
+        // Giảm biên độ ax, ay xuống để tổng vector không vọt quá xa
+        imu_ax: gaitWave(t, 0.48, 1.5) + noise(0.05),
+        imu_ay: gaitWave(t + Math.PI / 3, 0.4, 1.5),
+
+        // Cơ bắp vẫn phải gồng nền ở mức cao (>50) để níu trọng tâm lại
+        emg_rms: 60 + Math.abs(gaitWave(t, 20)) + noise(5),
       };
 
-    // 🔵 Mỏi cơ (EMG cao + chậm)
+    // 🔵 Mỏi cơ (Giữ nguyên của bạn)
     case "FATIGUE":
       return {
         imu_ax: gaitWave(t, 0.25),
@@ -49,11 +53,12 @@ export const generateMockData = () => {
         emg_rms: 60 + Math.sin(t * 0.5) * 30 + noise(5),
       };
 
-    // 🔴 Ngã (đột ngột + nhiễu mạnh)
+    // 🔴 Ngã (Làm cho gia tốc tuột thẳng về 1 hướng để văng ra khỏi Radar)
     case "FALLING":
       return {
-        imu_ax: (Math.random() * 2 - 1) * 1.5,
-        imu_ay: (Math.random() * 2 - 1) * 1.5,
+        // Cộng dồn t để gia tốc tăng dần đều -> XCoM trượt ra ngoài mượt mà
+        imu_ax: 1.0 + t * 0.8 + noise(0.2),
+        imu_ay: 0.8 + t * 0.5 + noise(0.2),
         emg_rms: 100 + Math.random() * 50,
       };
 
