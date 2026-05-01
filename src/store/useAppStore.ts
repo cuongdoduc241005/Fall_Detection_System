@@ -1,12 +1,27 @@
 import { create } from "zustand";
+import { Scenario } from "../types"; // ✅ sửa path
 
 type State = {
+  // 🔥 IMU RAW (bắt buộc phải có)
+  imu_ax: number;
+  imu_ay: number;
+  imu_az: number;
+
   emgRMS: number;
+
+  // XCoM
   xcomX: number;
   xcomY: number;
-  status: string;
-  footLength: number | null; // BoS
-  legLength: number | null; // Chiều dài chân (l) cho XCoM
+
+  // trạng thái
+  status: "SAFE" | "WARNING" | "DANGER";
+  scenario: Scenario;
+
+  // config
+  footLength: number | null;
+  legLength: number | null;
+
+  // actions
   updateData: (data: Partial<State>) => void;
 };
 
@@ -16,24 +31,12 @@ export const useAppStore = create<State>((set) => ({
   emgRMS: 0,
   xcomX: 0,
   xcomY: 0,
+  xcomZ: 0,
+  imuAx: 0,
+  imuAy: 0,
+  imuAz: 1.0,
+  scenario: "NORMAL",
   status: "SAFE",
 
-  updateData: (data) =>
-    set((state) => {
-      // ✅ Check thông minh hơn cho Partial update
-      const isUnchanged =
-        (data.emgRMS === undefined || state.emgRMS === data.emgRMS) &&
-        (data.xcomX === undefined || state.xcomX === data.xcomX) &&
-        (data.xcomY === undefined || state.xcomY === data.xcomY) &&
-        (data.status === undefined || state.status === data.status) &&
-        (data.footLength === undefined ||
-          state.footLength === data.footLength) &&
-        (data.legLength === undefined || state.legLength === data.legLength);
-
-      if (isUnchanged) {
-        return state;
-      }
-
-      return { ...state, ...data };
-    }),
+  updateData: (data) => set((state) => ({ ...state, ...data })),
 }));
