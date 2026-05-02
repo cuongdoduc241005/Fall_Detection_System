@@ -12,7 +12,7 @@ export const detectFallRisk = (
       return "DANGER"; // 🔴 Báo Đỏ (Sắp ngã)
     } else {
       // Cơ bắp đang gồng cực mạnh để tự cứu
-      // return "WARNING"; // 🟡 Báo Vàng (Nguy cơ)
+      return "WARNING"; // 🟡 Báo Vàng (Nguy cơ)
     }
   }
 
@@ -20,7 +20,7 @@ export const detectFallRisk = (
   // Tính ra là khoảng 12cm - 15cm
   if (distance_cm > bosRadius * 0.8) {
     // Dù cơ gồng hay không, việc lảo đảo sát mép cũng là tín hiệu cảnh báo
-    // return "WARNING"; // 🟡 Báo Vàng (Nguy cơ)
+    return "WARNING"; // 🟡 Báo Vàng (Nguy cơ)
   }
 
   // 3. Trọng tâm an toàn ở giữa trọng tâm

@@ -1,4 +1,3 @@
-// src/components/bento/EMGCard.tsx
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppStore } from "../../store/useAppStore";
@@ -11,6 +10,9 @@ export const EMGCard = () => {
 
   const [waveData, setWaveData] = useState<number[]>(Array(MAX_POINTS).fill(0));
   const [smoothValue, setSmoothValue] = useState(0);
+
+  // 👉 fake MDF từ RMS (mock hợp lý)
+  const mdf = Math.max(20, 120 - smoothValue * 0.5); // Hz
 
   useEffect(() => {
     setSmoothValue((prev) => prev + SMOOTHING * (emgRMS - prev));
@@ -27,7 +29,7 @@ export const EMGCard = () => {
 
   return (
     <View style={styles.card}>
-      {/* 🔥 Header */}
+      {/* HEADER */}
       <View style={styles.header}>
         <Text style={styles.title}>Tín hiệu điện cơ (sEMG)</Text>
         <Pressable onPress={() => console.log("detail")}>
@@ -35,16 +37,16 @@ export const EMGCard = () => {
         </Pressable>
       </View>
 
-      {/* 🔥 Chart + Axis */}
+      {/* CHART */}
       <View style={styles.chartWrapper}>
-        {/* Y Axis */}
+        {/* 👉 Y Axis (thêm đơn vị µV) */}
         <View style={styles.yAxis}>
-          <Text style={styles.axisText}>{maxVal.toFixed(0)}</Text>
-          <Text style={styles.axisText}>{(maxVal / 2).toFixed(0)}</Text>
+          <Text style={styles.axisText}>{maxVal.toFixed(0)} µV</Text>
+          <Text style={styles.axisText}>{(maxVal / 2).toFixed(0)} µV</Text>
           <Text style={styles.axisText}>0</Text>
         </View>
 
-        {/* Waveform */}
+        {/* Wave */}
         <View style={styles.waveformContainer}>
           {waveData.map((val, index) => {
             const height = (val / maxVal) * 100;
@@ -65,32 +67,89 @@ export const EMGCard = () => {
         </View>
       </View>
 
-      {/* 🔥 X Axis */}
-      <View style={styles.xAxis}>
-        <Text style={styles.axisText}>0s</Text>
-        <Text style={styles.axisText}>1s</Text>
-        <Text style={styles.axisText}>2s</Text>
+      <View style={styles.statsContainer}>
+        <View style={styles.statBox}>
+          <Text style={styles.statLabel}>RMS</Text>
+          <Text style={styles.statValue}>
+            {smoothValue.toFixed(1)} <Text style={styles.statUnit}>µV</Text>
+          </Text>
+        </View>
+
+        <View style={styles.statDivider} />
+
+        <View style={styles.statBox}>
+          <Text style={styles.statLabel}>MDF</Text>
+          <Text style={styles.statValue}>
+            {mdf.toFixed(0)} <Text style={styles.statUnit}>Hz</Text>
+          </Text>
+        </View>
       </View>
 
-      {/* 🔥 Gauge */}
-      <View style={styles.gaugeSection}>
-        <View style={styles.gaugeTrack}>
-          <View
-            style={[
-              styles.gaugeFill,
-              { width: `${gaugePercent}%`, backgroundColor: barColor },
-            ]}
-          />
-        </View>
-        <Text style={[styles.gaugeText, { color: barColor }]}>
-          {gaugePercent.toFixed(0)}%
+      {/* 👉 GAUGE */}
+      <View style={{ marginTop: 10 }}>
+        <Text style={{ fontSize: 12, color: "#8E8E93", marginBottom: 4 }}>
+          Mức kích hoạt cơ (%MVC)
         </Text>
+
+        <View style={styles.gaugeSection}>
+          <View style={styles.gaugeTrack}>
+            <View
+              style={[
+                styles.gaugeFill,
+                { width: `${gaugePercent}%`, backgroundColor: barColor },
+              ]}
+            />
+          </View>
+
+          <Text style={[styles.gaugeText, { color: barColor }]}>
+            {gaugePercent.toFixed(0)} %
+          </Text>
+        </View>
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  statsContainer: {
+    flexDirection: "row",
+    backgroundColor: "#F2F2F7",
+    borderRadius: 16,
+    padding: 12,
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 10,
+  },
+
+  statBox: {
+    flex: 1,
+    alignItems: "center",
+  },
+
+  statDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: "#D1D1D6",
+  },
+
+  statLabel: {
+    color: "#8E8E93",
+    fontSize: 12,
+    fontWeight: "600",
+    marginBottom: 4,
+  },
+
+  statValue: {
+    color: "#000",
+    fontSize: 16,
+    fontWeight: "800",
+  },
+
+  statUnit: {
+    fontSize: 10,
+    color: "#8E8E93",
+  },
+
   card: {
     flex: 1,
     backgroundColor: "#FFFFFF",

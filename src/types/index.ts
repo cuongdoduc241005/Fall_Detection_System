@@ -1,16 +1,17 @@
 export type FallStatus = "SAFE" | "WARNING" | "DANGER";
 
+export type FallStatus = "SAFE" | "WARNING" | "DANGER";
+export type Scenario = "NORMAL" | "UNSTABLE" | "FATIGUE" | "FALLING";
+
 export interface SensorData {
   imu_ax: number;
   imu_ay: number;
   imu_az: number;
-  emg_rms: number; // Đã qua chỉnh lưu
-}
+  emg_rms: number;
 
-export interface AppState {
-  emgRMS: number;
-  xcomX: number;
-  xcomY: number;
-  status: FallStatus;
-  updateData: (data: Partial<AppState>) => void;
+  // Các biến bổ sung cho Mock Mode
+  sim_px?: number;
+  sim_py?: number;
+  sim_vx?: number;
+  sim_vy?: number;
 }

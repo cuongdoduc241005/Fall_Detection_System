@@ -9,6 +9,9 @@ type State = {
 
   emgRMS: number;
 
+  velocity: number;
+  tilt: number;
+
   // XCoM
   xcomX: number;
   xcomY: number;
@@ -26,6 +29,8 @@ type State = {
 };
 
 export const useAppStore = create<State>((set) => ({
+  velocity: 0,
+  tilt: 0,
   footLength: null,
   legLength: null,
   emgRMS: 0,
